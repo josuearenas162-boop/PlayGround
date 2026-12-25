@@ -7,7 +7,9 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#09070d;color:#eee;font-family:Georgia,serif;touch-action:none}canvas{display:block;width:100%;height:100%;image-rendering:auto}.hud{position:absolute;top:16px;left:20px;z-index:2;color:#dce6ff;text-shadow:2px 2px #000;font-size:14px;letter-spacing:1px}.hud b{color:#fff}.hp{width:180px;height:14px;border:2px solid #aeb6c8;background:#260610;margin:5px 0 8px;box-shadow:0 2px 5px #000}.hp i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#9e172d,#ed4763)}.controls{position:absolute;left:14px;right:14px;bottom:18px;z-index:3;display:flex;justify-content:space-between;pointer-events:none}.cluster{display:flex;gap:9px;align-items:end}.btn{pointer-events:auto;width:68px;height:68px;border:2px solid rgba(220,230,255,.5);border-radius:50%;background:rgba(18,20,35,.58);color:#fff;font:700 26px Georgia;box-shadow:inset 0 0 18px rgba(255,255,255,.06),0 4px 12px #000;text-align:center;line-height:64px;user-select:none}.btn.small{width:58px;height:58px;line-height:54px;font-size:18px}.btn:active,.btn.active{background:rgba(130,38,67,.75);transform:scale(.94)}@media(pointer:fine){.controls{display:none}}@media(max-width:700px){.hud{top:8px;left:10px;font-size:12px}.hp{width:120px;height:11px}.btn{width:58px;height:58px;line-height:54px}.btn.small{width:50px;height:50px;line-height:46px}}
 </style></head>
 <body>
-<canvas id="game"></canvas><div class="hud" id="hud"><b>ALUCARD</b><div class="hp"><i id="hp"></i></div><span id="level">CASTILLO DE LUNA</span></div>
+<canvas id="game"></canvas>
+<div class="hud" id="hud"><b>ALUCARD</b><div class="hp"><i id="hp"></i></div><span id="level">CASTILLO DE LUNA</span></div>
+<button id="startBtn" type="button" aria-label="Comenzar juego" style="position:absolute;z-index:5;left:50%;top:62%;transform:translate(-50%,-50%);display:block;padding:14px 34px;border:2px solid #cdaeb6;border-radius:4px;background:linear-gradient(#74172e,#3d0a17);color:#fff;font:700 20px Georgia;letter-spacing:3px;box-shadow:0 8px 28px #000;cursor:pointer">COMENZAR</button>
 <div class="controls"><div class="cluster"><div class="btn" data-key="ArrowLeft">◀</div><div class="btn" data-key="ArrowRight">▶</div></div><div class="cluster"><div class="btn small" data-key="KeyZ">ATK</div><div class="btn small" data-key="KeyX">↥</div><div class="btn small" data-key="ArrowUp">↑</div></div></div>
 <script>
 (()=>{'use strict';
@@ -22,8 +24,11 @@ function reset(){p={x:120,y:520,vx:0,vy:0,w:30,h:62,face:1,on:false,hp:100,inv:0
 reset();
 function rect(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 const ground=620;const platforms=[{x:0,y:600,w:760,h:120},{x:820,y:600,w:620,h:120},{x:1500,y:600,w:520,h:120},{x:2100,y:600,w:630,h:120},{x:2800,y:600,w:700,h:120},{x:3550,y:600,w:850,h:120},{x:520,y:470,w:180,h:24},{x:1280,y:440,w:180,h:24},{x:1740,y:390,w:190,h:24},{x:2460,y:460,w:210,h:24},{x:3000,y:410,w:180,h:24},{x:3320,y:350,w:170,h:24}];
-function start(){if(state==='title'||state==='win'||state==='dead'){reset();state='play';started=true}}
-addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space')start()});
+function start(){if(state==='title'||state==='win'||state==='dead'){reset();state='play';started=true;document.getElementById('startBtn').style.display='none';keys.ArrowLeft=false;keys.ArrowRight=false;keys.ArrowUp=false;keys.Space=false}}
+const startBtn=document.getElementById('startBtn');
+startBtn.addEventListener('pointerdown',e=>{e.preventDefault();start()});
+startBtn.addEventListener('click',start);
+addEventListener('keydown',e=>{if((e.code==='Enter'||e.code==='Space')&&(state==='title'||state==='win'||state==='dead')){e.preventDefault();start()}});
 function hurt(dmg,dir){if(p.inv<=0&&state==='play'){p.hp-=dmg;p.inv=90;p.vx=dir*280;p.vy=-220;shake=12;if(p.hp<=0){p.hp=0;state='dead'}}}
 function update(){frame++;for(const k in K){}if(state==='title'||state==='win'||state==='dead'){if(K.Enter||K.Space)start();for(const k in K)delete K[k];return}
 if(p.attack>0)p.attack--;if(p.inv>0)p.inv--;p.coyote=p.on?8:Math.max(0,p.coyote-1);
@@ -53,7 +58,7 @@ for(const a of particles){x.fillStyle='#a11c38';x.fillRect(a.x,a.y,5,5)}
 // boss bar
 if(boss&&!boss.dead&&p.x>boss.x-600){x.fillStyle='rgba(0,0,0,.7)';x.fillRect(cam+W/scale*.25,38,W/scale*.5,18);x.fillStyle='#a71d3b';x.fillRect(cam+W/scale*.25+3,41,W/scale*.5-6*(boss.hp/28),12)}
 x.restore();
-if(state==='title'||state==='win'||state==='dead'){x.fillStyle='rgba(5,4,10,.72)';x.fillRect(0,0,W,H);x.fillStyle='#eee6d8';x.textAlign='center';x.textBaseline='middle';if(state==='title'){x.font='bold 54px Georgia';x.fillText('NOCTURNE',W/2,H*.27);x.font='22px Georgia';x.fillStyle='#aa1d3b';x.fillText('OF BLOOD',W/2,H*.27+48);x.fillStyle='#cfcbd0';x.font='16px Georgia';x.fillText('Pulsa ENTER para comenzar',W/2,H*.68)}else{x.font='bold 44px Georgia';x.fillText(state==='win'?'EL CASTILLO CAYÓ':'CAÍSTE EN LA OSCURIDAD',W/2,H*.38);x.fillStyle='#cfcbd0';x.font='18px Georgia';x.fillText('Pulsa ENTER para jugar de nuevo',W/2,H*.58)}x.textAlign='left'}
+if(state==='title'||state==='win'||state==='dead'){x.fillStyle='rgba(5,4,10,.72)';x.fillRect(0,0,W,H);x.fillStyle='#eee6d8';x.textAlign='center';x.textBaseline='middle';if(state==='title'){x.font='bold 54px Georgia';x.fillText('NOCTURNE',W/2,H*.27);x.font='22px Georgia';x.fillStyle='#aa1d3b';x.fillText('OF BLOOD',W/2,H*.27+48);x.fillStyle='#cfcbd0';x.font='16px Georgia';x.fillText('Pulsa COMENZAR, ENTER o ESPACIO',W/2,H*.72)}else{x.font='bold 44px Georgia';x.fillText(state==='win'?'EL CASTILLO CAYÓ':'CAÍSTE EN LA OSCURIDAD',W/2,H*.38);x.fillStyle='#cfcbd0';x.font='18px Georgia';x.fillText('Pulsa COMENZAR, ENTER o ESPACIO',W/2,H*.58)}x.textAlign='left';const sb=document.getElementById('startBtn');if(sb)sb.textContent=state==='title'?'COMENZAR':'JUGAR DE NUEVO'}
 x.fillStyle='#6a1025';x.fillRect(0,0,W,100); // subtle top fade will be covered by content
 }
 let last=performance.now();function loop(now){let dt=now-last;last=now;update();draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
